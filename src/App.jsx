@@ -316,10 +316,11 @@ function App() {
     if (!selectedFile) return
 
     if (!selectedFile.name.toLowerCase().endsWith('.zip')) {
-      setError('Please select your Instagram ZIP export file.')
+      setFile(null)
+      if (inputRef.current) inputRef.current.value = ''
+      setError('Please select the ZIP file downloaded from Instagram.')
       return
     }
-
 
     setFile(selectedFile)
   }
@@ -335,6 +336,8 @@ function App() {
     setResult(null)
     setError('')
     setShowStories(false)
+    setSelectedYear('all')
+    setActiveMetric('totalActivities')
     if (inputRef.current) inputRef.current.value = ''
   }
 
@@ -349,7 +352,14 @@ function App() {
       setResult(analytics)
       setSelectedYear(year)
     } catch (err) {
-      setError(err.message || 'Something went wrong while analyzing your ZIP.')
+      const message = String(err?.message || '')
+      if (/central directory|not a zip|invalid zip|corrupt/i.test(message)) {
+        setError('This file could not be opened as a valid ZIP. Download your Instagram information again and choose the original ZIP file.')
+      } else if (/memory|allocation|array buffer|out of range/i.test(message)) {
+        setError('This export is too large for the available browser memory. Try closing other tabs and analyzing it again.')
+      } else {
+        setError(message || 'Something went wrong while analyzing your ZIP.')
+      }
     } finally {
       setLoading(false)
     }
@@ -742,6 +752,7 @@ function App() {
         <a className="brand footer-brand" href="#home"><span className="brand-icon"><Sparkles size={18} /></span><span>insta<span className="brand-gradient">wrapped</span></span></a>
         <span>Made for the memories. Not the algorithm.</span>
         <span>© 2026 InstaWrapped</span>
+        <a href="/privacy.html" className="footer-privacy-link">Privacy</a>
       </footer>
 
       {showStories && (

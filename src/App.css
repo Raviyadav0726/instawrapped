@@ -2080,3 +2080,7 @@ select:focus-visible {
   .friendship-timeline-heading { flex-direction: column; gap: 5px; }
   .wrapped-results-header .story-launch-button { width: 100%; }
 }
+
+
+.footer-privacy-link { color: rgba(255,255,255,.55); font-size: 12px; text-decoration: none; transition: color .2s; }
+.footer-privacy-link:hover { color: #fff; }

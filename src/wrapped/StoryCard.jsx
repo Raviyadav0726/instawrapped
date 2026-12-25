@@ -1,7 +1,15 @@
 import { Heart, Sparkles } from 'lucide-react'
 import './StoryCard.css'
 
-function StoryCard({ story, showPrivateDetails = true }) {
+const themeBackgrounds = {
+  original: null,
+  midnight: 'linear-gradient(145deg,#080b1d,#18264b,#4354a8)',
+  sunset: 'linear-gradient(145deg,#4b153d,#c24168,#fb923c)',
+  mint: 'linear-gradient(145deg,#052e2b,#0f766e,#6ee7b7)',
+  monochrome: 'linear-gradient(145deg,#111827,#374151,#9ca3af)',
+}
+
+function StoryCard({ story, showPrivateDetails = true, theme = 'original' }) {
   const title = story.privateName && !showPrivateDetails
     ? (story.fallbackTitle || 'Your #1 chat')
     : (story.title || 'Your year in review')
@@ -12,7 +20,7 @@ function StoryCard({ story, showPrivateDetails = true }) {
   const isDense = title.length > 30 || description.length > 125 || value.length > 12
 
   return (
-    <article className={`wrapped-story-card ${isDense ? 'is-dense' : ''}`} style={{ background: story.background }}>
+    <article className={`wrapped-story-card ${isDense ? 'is-dense' : ''}`} style={{ background: themeBackgrounds[theme] || story.background }}>
       <div className="story-card-glow story-card-glow-one" />
       <div className="story-card-glow story-card-glow-two" />
       <div className="story-card-orbit story-card-orbit-one" />

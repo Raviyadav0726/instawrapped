@@ -1,16 +1,48 @@
-# React + Vite
+# InstaWrapped
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser-based Instagram data-export analyzer that turns supported activity in an Instagram JSON ZIP export into a year-in-review dashboard and shareable story cards.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Local ZIP analysis in the browser; no Instagram password or account login.
+- Activity metrics, monthly and hourly patterns, and supported conversation statistics.
+- Friendship timeline and activity-streak insights when the export contains enough timestamp data.
+- Story viewer with keyboard navigation, swipe navigation, pause/resume, and progress indicators.
+- Share Studio with selective story export, live preview, five visual themes, and private-name controls.
+- High-resolution PNG export and ZIP batch export.
+- Responsive desktop and mobile layouts.
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Requirements: Node.js compatible with the Vite version in `package.json`.
 
-## Expanding the ESLint configuration
+```bash
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Validate a production build
+
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+## Privacy
+
+The selected Instagram ZIP is processed in the browser by the current application code. The app does not require an Instagram password. Story images and ZIP archives are generated client-side when the user requests an export. The current stylesheet requests DM Sans from Google Fonts, so Google may receive ordinary font-request metadata (such as IP address and browser details). Read [`public/privacy.html`](public/privacy.html) for the user-facing privacy summary.
+
+Before production launch, review the privacy page against the actual hosting, analytics, logging, and error-monitoring configuration. Do not claim that third-party hosting receives no technical request data.
+
+## Deployment notes
+
+- Deploy the Vite `dist/` output using a static hosting provider.
+- Configure SPA fallback to `/index.html` for the main app route.
+- Keep `public/privacy.html`, `public/site.webmanifest`, and the favicon in the deployed output.
+- Update the Open Graph image path in `index.html` if you add a real `public/og-cover.png` asset.
+- Test with multiple Instagram export variants and large archives before public launch.
+
+## Data accuracy
+
+Insights are limited to records actually present in the selected export. Do not infer message meaning, sentiment, or reply behavior from timestamps and counts alone.

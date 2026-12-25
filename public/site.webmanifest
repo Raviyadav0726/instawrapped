@@ -1,0 +1,12 @@
+{
+  "name": "InstaWrapped",
+  "short_name": "InstaWrapped",
+  "description": "Your Instagram year in review, processed privately in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0912",
+  "theme_color": "#0b0912",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
