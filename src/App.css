@@ -1923,3 +1923,160 @@ select:focus-visible {
 .top-group-highlight span { color: #c4a5fd; font-size: 10px; font-weight: 900; letter-spacing: 1.4px; }
 .top-group-highlight strong { color: #fff; font-size: 15px; overflow-wrap: anywhere; }
 .top-group-highlight small { color: rgba(255,255,255,.62); font-size: 12px; }
+
+/* Friendship timeline */
+.friendship-timeline {
+  min-width: 0;
+  margin: 16px 0 4px;
+  padding: 16px;
+  border: 1px solid rgba(244,114,182,.17);
+  border-radius: 17px;
+  background: linear-gradient(135deg, rgba(190,24,93,.09), rgba(124,58,237,.08));
+}
+.friendship-timeline-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.friendship-timeline-heading > div { display: grid; gap: 5px; min-width: 0; }
+.friendship-timeline-heading span {
+  color: #f0abcf;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.35px;
+}
+.friendship-timeline-heading strong {
+  color: #fff;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.friendship-timeline-heading > small {
+  flex: 0 0 auto;
+  color: rgba(255,255,255,.66);
+  font-size: 11px;
+}
+.friendship-months {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: end;
+  gap: clamp(4px, 1.2vw, 10px);
+  min-height: 112px;
+  margin-top: 16px;
+  overflow-x: auto;
+  padding: 0 0 5px;
+  scrollbar-width: thin;
+}
+.friendship-month {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+  height: 108px;
+}
+.friendship-month > span {
+  max-width: 100%;
+  color: rgba(255,255,255,.7);
+  font-size: 8px;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.friendship-month > div {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 7px 7px 3px 3px;
+  background: rgba(255,255,255,.07);
+}
+.friendship-month i {
+  display: block;
+  width: 100%;
+  min-height: 3px;
+  border-radius: 7px 7px 3px 3px;
+  background: linear-gradient(180deg,#f9a8d4,#a855f7);
+}
+.friendship-month small {
+  color: rgba(255,255,255,.55);
+  font-size: 8px;
+}
+.friendship-streak {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: rgba(255,255,255,.68);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.friendship-streak svg { color: #f9a8d4; flex: 0 0 auto; }
+.friendship-streak strong { color: #fff; }
+.friendship-streak span { flex-basis: 100%; padding-left: 20px; color: rgba(255,255,255,.43); }
+
+@media (max-width: 620px) {
+  .wrapped-results,
+  .conversation-panel,
+  .monthly-panel,
+  .secondary-panel,
+  .personality-card,
+  .rhythm-card,
+  .total-activity-panel,
+  .dm-summary-panel { min-width: 0; max-width: 100%; }
+  .wrapped-results { overflow: visible; }
+  .wrapped-results-header { gap: 14px; }
+  .wrapped-results-header h2 { overflow-wrap: anywhere; line-height: 1.12; }
+  .metric-card { min-width: 0; padding: 14px 12px; }
+  .metric-value { font-size: clamp(22px, 7vw, 30px); line-height: 1.08; }
+  .metric-label, .metric-note { overflow-wrap: anywhere; line-height: 1.35; }
+  .conversation-heading h3,
+  .conversation-heading p,
+  .dm-summary-panel h3,
+  .dm-summary-panel p { overflow-wrap: anywhere; }
+  .top-chat-row {
+    display: grid;
+    grid-template-columns: 20px 34px minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+  }
+  .chat-rank { width: auto; }
+  .chat-avatar { width: 34px; height: 34px; border-radius: 11px; }
+  .chat-details { min-width: 0; }
+  .chat-details strong {
+    display: -webkit-box;
+    white-space: normal;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+  }
+  .chat-details span { line-height: 1.35; overflow-wrap: anywhere; }
+  .chat-count { max-width: 62px; font-size: 11px; text-align: right; overflow-wrap: anywhere; }
+  .friendship-timeline { padding: 13px 11px; }
+  .friendship-months { grid-auto-columns: minmax(25px, 1fr); gap: 5px; }
+  .friendship-month > span { font-size: 7px; }
+  .friendship-month small { font-size: 7px; }
+  .top-group-highlight strong,
+  .top-group-highlight small,
+  .bestie-chip strong { overflow-wrap: anywhere; }
+  .dm-summary-panel { gap: 11px; }
+  .dm-summary-icon { width: 40px; height: 40px; }
+  .monthly-heading h3 { overflow-wrap: anywhere; }
+  .metric-switcher { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 5px; }
+  .metric-switcher button { flex: 0 0 auto; }
+}
+@media (max-width: 380px) {
+  .top-chat-row { grid-template-columns: 17px 30px minmax(0, 1fr); }
+  .chat-avatar { width: 30px; height: 30px; }
+  .chat-count { grid-column: 3; justify-self: start; max-width: none; text-align: left; }
+  .chat-details span { font-size: 10px; }
+  .friendship-timeline-heading { flex-direction: column; gap: 5px; }
+  .wrapped-results-header .story-launch-button { width: 100%; }
+}

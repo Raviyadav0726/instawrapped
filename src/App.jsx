@@ -265,9 +265,20 @@ function buildWrappedStories(result) {
       fallbackTitle: 'Your #1 chat',
       privateName: true,
       value: formatNumber(result.chats.bestie.messages),
-      description: 'Your most active one-to-one conversation this year, ranked by message count.',
+      description: `${formatNumber(result.chats.bestie.activeDays)} active days${result.chats.bestie.busiestMonth ? ` · busiest month ${result.chats.bestie.busiestMonth.month}` : ''}${result.chats.bestie.longestActiveStreak ? ` · longest streak ${result.chats.bestie.longestActiveStreak.days} days` : ''}. Ranked by message count, not message content.`,
       background: 'linear-gradient(145deg,#45113b,#b83280,#ff8cae)',
       symbol: '♡',
+    })
+  }
+
+  if (result.chats?.bestie?.busiestMonth) {
+    stories.push({
+      eyebrow: 'YOUR FRIENDSHIP PEAK',
+      title: result.chats.bestie.busiestMonth.month,
+      value: formatNumber(result.chats.bestie.busiestMonth.messages),
+      description: 'The month with the most messages in your top one-to-one conversation. Message content is never displayed.',
+      background: 'linear-gradient(145deg,#3b1649,#a83279,#f0a3c5)',
+      symbol: '✦',
     })
   }
 
@@ -663,6 +674,35 @@ function App() {
                   <span>TOP GROUP CHAT</span>
                   <strong>{result.chats.topGroup.title}</strong>
                   <small>{formatNumber(result.chats.topGroup.messages)} messages · {formatNumber(result.chats.topGroup.activeDays)} active days</small>
+                </div>
+              )}
+              {result.chats?.bestie?.monthlyMessages?.length > 0 && (
+                <div className="friendship-timeline">
+                  <div className="friendship-timeline-heading">
+                    <div>
+                      <span>YOUR CHAT TIMELINE</span>
+                      <strong>{result.chats.bestie.name}</strong>
+                    </div>
+                    <small>{formatNumber(result.chats.bestie.messages)} messages</small>
+                  </div>
+                  <div className="friendship-months" role="img" aria-label="Monthly message activity in your most active one-to-one chat">
+                    {result.chats.bestie.monthlyMessages.map(month => {
+                      const maximum = Math.max(1, ...result.chats.bestie.monthlyMessages.map(item => item.messages))
+                      return (
+                        <div className="friendship-month" key={month.key} title={`${month.month}: ${formatNumber(month.messages)} messages`}>
+                          <span>{formatNumber(month.messages)}</span>
+                          <div><i style={{ height: `${Math.max(5, month.messages / maximum * 100)}%` }} /></div>
+                          <small>{month.month.split(' ')[0]}</small>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {result.chats.bestie.longestActiveStreak && (
+                    <p className="friendship-streak">
+                      <Flame size={14} /> Longest active streak: <strong>{result.chats.bestie.longestActiveStreak.days} days</strong>
+                      <span>{result.chats.bestie.longestActiveStreak.start} – {result.chats.bestie.longestActiveStreak.end}</span>
+                    </p>
+                  )}
                 </div>
               )}
               <p className="chat-privacy">Only conversation titles, timestamps and message counts are used. Message content is never displayed or uploaded.</p>

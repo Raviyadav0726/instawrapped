@@ -515,6 +515,14 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
         participants: metadata?.participants || [],
         isDirect: (metadata?.participants || []).length === 2,
         activeDays: chat.activeDates.size,
+        longestActiveStreak: longestStreak([...chat.activeDates].sort()),
+        monthlyMessages: [...chat.monthlyMessages.entries()]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([key, messages]) => ({
+            key,
+            month: getMonthLabel(key),
+            messages,
+          })),
         busiestMonth: [...chat.monthlyMessages.entries()]
           .sort((a, b) => b[1] - a[1])
           .map(([key, messages]) => ({ month: getMonthLabel(key), messages }))[0] || null,
@@ -534,6 +542,8 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
         messages: directChats[0].messages,
         activeDays: directChats[0].activeDays,
         busiestMonth: directChats[0].busiestMonth,
+        monthlyMessages: directChats[0].monthlyMessages,
+        longestActiveStreak: directChats[0].longestActiveStreak,
         participants: directChats[0].participants,
         basis: 'Most messages in a one-to-one conversation',
       }

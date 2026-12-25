@@ -9,9 +9,10 @@ function StoryCard({ story, showPrivateDetails = true }) {
   const description = story.description || ''
   const isLongTitle = title.length > 18
   const isLongValue = value.length > 10
+  const isDense = title.length > 30 || description.length > 125 || value.length > 12
 
   return (
-    <article className="wrapped-story-card" style={{ background: story.background }}>
+    <article className={`wrapped-story-card ${isDense ? 'is-dense' : ''}`} style={{ background: story.background }}>
       <div className="story-card-glow story-card-glow-one" />
       <div className="story-card-glow story-card-glow-two" />
       <div className="story-card-orbit story-card-orbit-one" />

@@ -67,3 +67,56 @@
 .story-export-stage .story-card-title,
 .story-export-stage .story-card-value,
 .story-export-stage .story-card-description { animation: none !important; }
+
+/* Content-aware card density: preserve every important line on compact phones. */
+.wrapped-story-card.is-dense .story-card-content { justify-content: center; gap: 2px; }
+.wrapped-story-card.is-dense .story-card-title {
+  font-size: clamp(23px, 8.4cqw, 32px);
+  line-height: 1.08;
+  max-height: 4.32em;
+  -webkit-line-clamp: 4;
+  letter-spacing: -.7px;
+  margin-top: 13px;
+}
+.wrapped-story-card.is-dense .story-card-value {
+  font-size: clamp(34px, 12.5cqw, 46px);
+  line-height: 1.04;
+  letter-spacing: -1.2px;
+}
+.wrapped-story-card.is-dense .story-card-description {
+  max-height: 7.4em;
+  -webkit-line-clamp: 5;
+  font-size: clamp(11px, 3.35cqw, 12.5px);
+  line-height: 1.42;
+  margin-top: 9px;
+}
+.wrapped-story-card.is-dense .story-card-eyebrow {
+  font-size: clamp(7px, 2.35cqw, 8.5px);
+  letter-spacing: .7px;
+  padding: 7px 9px;
+}
+.wrapped-story-card.is-dense .story-card-footer {
+  flex-wrap: wrap;
+  row-gap: 5px;
+  font-size: 7px;
+  letter-spacing: .65px;
+}
+.wrapped-story-card .story-card-title,
+.wrapped-story-card .story-card-description,
+.wrapped-story-card .story-card-eyebrow,
+.wrapped-story-card .story-card-footer {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+@media (max-width: 650px) {
+  .wrapped-story-card {
+    padding: clamp(15px, 6cqw, 23px) clamp(14px, 5.5cqw, 20px);
+    gap: 7px;
+  }
+  .story-card-brand { font-size: clamp(8px, 2.7cqw, 9px); letter-spacing: 1px; }
+  .story-card-brand-icon { width: 27px; height: 27px; flex-basis: 27px; }
+  .story-card-title { -webkit-line-clamp: 4; max-height: 4.2em; }
+  .story-card-description { -webkit-line-clamp: 5; max-height: 7.4em; }
+  .story-card-footer { gap: 5px; font-size: 7px; letter-spacing: .55px; }
+}
