@@ -1,6 +1,10 @@
-﻿import JSZip from 'jszip'
+
+import JSZip from 'jszip'
 
 const MAX_JSON_SIZE = 150 * 1024 * 1024
+
+// Only compact events are cached. Raw JSON objects are never retained.
+const exportCache = new WeakMap()
 
 const METRICS = [
   'likes',
@@ -31,11 +35,6 @@ const ACTIVITY_METRICS = [
 const DAY_NAMES = [
   'Sunday', 'Monday', 'Tuesday', 'Wednesday',
   'Thursday', 'Friday', 'Saturday',
-]
-
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
 ]
 
 function normalizeTimestamp(value) {
@@ -106,78 +105,6 @@ function getDateLabel(dateKey) {
     })
 }
 
-async function readJson(entry) {
-  const size = entry._data?.uncompressedSize
-
-  if (typeof size === 'number' && size > MAX_JSON_SIZE) {
-    throw new Error('JSON file exceeds the processing size limit.')
-  }
-
-  return JSON.parse(await entry.async('string'))
-}
-
-function isInSelectedYear(timestamp, selectedYear) {
-  if (!timestamp) return false
-  if (selectedYear === 'all') return true
-
-  const year = new Date(timestamp * 1000).getUTCFullYear()
-  return year === Number(selectedYear)
-}
-
-function addRecord(events, records, metric, timestampGetter = getTimestamp) {
-  for (const record of asArray(records)) {
-    const timestamp = timestampGetter(record)
-
-    if (timestamp) {
-      events.push({ timestamp, metric })
-    }
-  }
-}
-
-function extractCommentRecords(data) {
-  if (Array.isArray(data)) return data
-
-  if (!data || typeof data !== 'object') return []
-
-  const records = []
-
-  for (const [key, value] of Object.entries(data)) {
-    if (key.toLowerCase().includes('comment') && Array.isArray(value)) {
-      records.push(...value)
-    }
-  }
-
-  return records
-}
-
-function extractCommentLikeRecords(data) {
-  if (Array.isArray(data)) return data
-
-  if (!data || typeof data !== 'object') return []
-
-  for (const [key, value] of Object.entries(data)) {
-    if (key.toLowerCase().includes('comment') && Array.isArray(value)) {
-      return value
-    }
-  }
-
-  return []
-}
-
-function extractSavedRecords(data) {
-  if (Array.isArray(data)) return data
-
-  if (!data || typeof data !== 'object') return []
-
-  for (const [key, value] of Object.entries(data)) {
-    if (key.toLowerCase().includes('saved') && Array.isArray(value)) {
-      return value
-    }
-  }
-
-  return []
-}
-
 function longestStreak(dateKeys) {
   if (!dateKeys.length) return null
 
@@ -213,15 +140,86 @@ function longestStreak(dateKeys) {
   }
 }
 
-export async function analyzeInstagramExport(file, selectedYear = 2026) {
-  if (!file || !file.name?.toLowerCase().endsWith('.zip')) {
-    throw new Error('Please select a valid Instagram ZIP file.')
+async function readJson(entry) {
+  const size = entry._data?.uncompressedSize
+
+  if (typeof size === 'number' && size > MAX_JSON_SIZE) {
+    throw new Error('JSON file exceeds the 150 MB processing safeguard.')
   }
 
+  const content = await entry.async('string')
+  return JSON.parse(content)
+}
+
+function extractCommentRecords(data) {
+  if (Array.isArray(data)) return data
+  if (!data || typeof data !== 'object') return []
+
+  const records = []
+
+  for (const [key, value] of Object.entries(data)) {
+    if (key.toLowerCase().includes('comment') && Array.isArray(value)) {
+      records.push(...value)
+    }
+  }
+
+  return records
+}
+
+function extractCommentLikeRecords(data) {
+  if (Array.isArray(data)) return data
+  if (!data || typeof data !== 'object') return []
+
+  for (const [key, value] of Object.entries(data)) {
+    if (key.toLowerCase().includes('comment') && Array.isArray(value)) {
+      return value
+    }
+  }
+
+  return []
+}
+
+function extractSavedRecords(data) {
+  if (Array.isArray(data)) return data
+  if (!data || typeof data !== 'object') return []
+
+  for (const [key, value] of Object.entries(data)) {
+    if (key.toLowerCase().includes('saved') && Array.isArray(value)) {
+      return value
+    }
+  }
+
+  return []
+}
+
+function addRecord(events, records, metric) {
+  for (const record of asArray(records)) {
+    const timestamp = getTimestamp(record)
+
+    if (timestamp) {
+      events.push({ timestamp, metric })
+    }
+  }
+}
+
+function findPeak(monthlyActivity, metric) {
+  const peak = monthlyActivity.reduce((best, month) =>
+    !best || month[metric] > best.value
+      ? { month: month.label, value: month[metric] }
+      : best,
+  null)
+
+  return peak?.value > 0 ? peak : null
+}
+
+// Parses the archive only once per selected File.
+async function parseInstagramExport(file) {
   const zip = await JSZip.loadAsync(file)
 
   const entries = Object.values(zip.files).filter(
-    entry => !entry.dir && entry.name.toLowerCase().endsWith('.json')
+    entry =>
+      !entry.dir &&
+      entry.name.toLowerCase().endsWith('.json')
   )
 
   if (!entries.length) {
@@ -233,9 +231,7 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
     path: entry.name.replace(/\\/g, '/').toLowerCase(),
   }))
 
-  const findFiles = predicate =>
-    paths.filter(item => predicate(item.path))
-
+  const findFiles = predicate => paths.filter(item => predicate(item.path))
   const has = (path, fragment) => path.includes(fragment)
 
   const likeFiles = findFiles(path =>
@@ -298,17 +294,27 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
   )
 
   const events = []
+  const chatEvents = []
+  const chatMetadata = new Map()
   let filesProcessed = 0
   let filesSkipped = 0
+  const skippedFiles = []
 
   async function processFiles(fileItems, callback) {
     for (const item of fileItems) {
       try {
         const data = await readJson(item.entry)
+
         callback(data, item.path)
+
         filesProcessed += 1
-      } catch {
+      } catch (error) {
         filesSkipped += 1
+
+        skippedFiles.push({
+          name: item.entry.name,
+          reason: error?.message || 'Unable to process JSON file.',
+        })
       }
     }
   }
@@ -357,10 +363,67 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
     addRecord(events, data?.relationships_following, 'following')
   })
 
-  // Only message timestamps are read. Message bodies are never accessed.
-  await processFiles(inboxFiles, data => {
-    addRecord(events, data?.messages, 'inboxMessages')
+  // Retain compact conversation metadata and timestamps only. Message bodies
+  // are deliberately discarded immediately after each JSON file is processed.
+  await processFiles(inboxFiles, (data, path) => {
+    const messages = asArray(data?.messages)
+    addRecord(events, messages, 'inboxMessages')
+
+    const match = path.match(
+      /your_instagram_activity\/messages\/inbox\/(.+?)\/message_\d+\.json$/
+    )
+    const chatKey = match?.[1] || path
+    const metadata = chatMetadata.get(chatKey) || {
+      key: chatKey,
+      title: chatKey.split('/').pop().replace(/_/g, ' '),
+      participants: [],
+    }
+    if (typeof data?.title === 'string' && data.title.trim()) {
+      metadata.title = data.title.trim().slice(0, 120)
+    }
+    if (Array.isArray(data?.participants)) {
+      metadata.participants = [
+        ...new Set([
+          ...metadata.participants,
+          ...data.participants
+            .map(person => person?.name)
+            .filter(name => typeof name === 'string' && name.trim())
+            .map(name => name.trim().slice(0, 120)),
+        ]),
+      ]
+    }
+    chatMetadata.set(chatKey, metadata)
+
+    for (const message of messages) {
+      const timestamp = getTimestamp(message)
+      if (!timestamp) continue
+      chatEvents.push({ chatKey, timestamp })
+    }
   })
+
+  const uniqueChatFolders = new Set(
+    inboxFiles.map(item => {
+      const match = item.path.match(
+        /your_instagram_activity\/messages\/inbox\/(.+?)\/message_\d+\.json$/
+      )
+
+      return match?.[1] || item.path
+    })
+  )
+
+  const detected = []
+
+  if (likeFiles.length) detected.push('likes')
+  if (storyLikeFiles.length) detected.push('story likes')
+  if (commentFiles.length) detected.push('comments')
+  if (commentLikeFiles.length) detected.push('comment likes')
+  if (savedFiles.length) detected.push('saved posts')
+  if (pollFiles.length) detected.push('poll responses')
+  if (ownStoryFiles.length) detected.push('your stories')
+  if (repostFiles.length) detected.push('reposts')
+  if (storyViewFiles.length) detected.push('story views')
+  if (inboxFiles.length) detected.push('inbox activity')
+  if (followerFiles.length || followingFiles.length) detected.push('connections')
 
   const availableYears = [
     ...new Set(
@@ -370,13 +433,111 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
     ),
   ].sort((a, b) => b - a)
 
+  return {
+    events,
+    chatEvents,
+    chatMetadata: [...chatMetadata.values()],
+    availableYears,
+    filesProcessed,
+    filesSkipped,
+    skippedFiles,
+    chatCount: uniqueChatFolders.size,
+    inboxFilesFound: inboxFiles.length,
+    detected,
+  }
+}
+
+async function getParsedExport(file) {
+  let promise = exportCache.get(file)
+
+  if (!promise) {
+    promise = parseInstagramExport(file)
+    exportCache.set(file, promise)
+
+    promise.catch(() => {
+      if (exportCache.get(file) === promise) {
+        exportCache.delete(file)
+      }
+    })
+  }
+
+  return promise
+}
+
+export async function analyzeInstagramExport(file, selectedYear = 2026) {
+  if (!file || !file.name?.toLowerCase().endsWith('.zip')) {
+    throw new Error('Please select a valid Instagram ZIP file.')
+  }
+
+  const parsed = await getParsedExport(file)
+  const { events, availableYears } = parsed
+
   const normalizedYear = selectedYear === 'all'
     ? 'all'
     : Number(selectedYear)
 
-  const filteredEvents = events.filter(event =>
-    isInSelectedYear(event.timestamp, normalizedYear)
+  const filteredEvents = normalizedYear === 'all'
+    ? events
+    : events.filter(event =>
+        new Date(event.timestamp * 1000).getUTCFullYear() === normalizedYear
+      )
+
+  const filteredChatEvents = normalizedYear === 'all'
+    ? parsed.chatEvents
+    : parsed.chatEvents.filter(event =>
+        new Date(event.timestamp * 1000).getUTCFullYear() === normalizedYear
+      )
+
+  const chatCounts = new Map()
+  for (const event of filteredChatEvents) {
+    const current = chatCounts.get(event.chatKey) || {
+      key: event.chatKey,
+      messages: 0,
+      activeDates: new Set(),
+      monthlyMessages: new Map(),
+    }
+    current.messages += 1
+    current.activeDates.add(getDateKey(event.timestamp))
+    const monthKey = getMonthKey(event.timestamp)
+    current.monthlyMessages.set(monthKey, (current.monthlyMessages.get(monthKey) || 0) + 1)
+    chatCounts.set(event.chatKey, current)
+  }
+
+  const metadataByKey = new Map(
+    parsed.chatMetadata.map(chat => [chat.key, chat])
   )
+  const allChats = [...chatCounts.values()]
+    .map(chat => {
+      const metadata = metadataByKey.get(chat.key)
+      return {
+        ...chat,
+        title: metadata?.title || chat.key.split('/').pop().replace(/_/g, ' '),
+        participants: metadata?.participants || [],
+        isDirect: (metadata?.participants || []).length === 2,
+        activeDays: chat.activeDates.size,
+        busiestMonth: [...chat.monthlyMessages.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .map(([key, messages]) => ({ month: getMonthLabel(key), messages }))[0] || null,
+      }
+    })
+    .sort((a, b) => b.messages - a.messages)
+
+  const topChats = allChats.slice(0, 10)
+  const directChats = allChats
+    .filter(chat => chat.isDirect)
+    .sort((a, b) => b.messages - a.messages)
+
+  const groupChats = allChats.filter(chat => chat.participants.length > 2)
+  const bestie = directChats[0]
+    ? {
+        name: directChats[0].title,
+        messages: directChats[0].messages,
+        activeDays: directChats[0].activeDays,
+        busiestMonth: directChats[0].busiestMonth,
+        participants: directChats[0].participants,
+        basis: 'Most messages in a one-to-one conversation',
+      }
+    : null
 
   const stats = emptyStats()
   const monthly = {}
@@ -402,9 +563,6 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
     if (ACTIVITY_METRICS.includes(metric)) {
       monthly[monthKey].totalActivities += 1
       activeDateSet.add(dateKey)
-    }
-
-    if (ACTIVITY_METRICS.includes(metric)) {
       hourly[date.getUTCHours()] += 1
       weekdays[date.getUTCDay()] += 1
     }
@@ -469,59 +627,21 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
       }
     : null
 
-  function findPeak(metric) {
-    const peak = monthlyActivity.reduce((best, month) =>
-      !best || month[metric] > best.value
-        ? { month: month.label, value: month[metric] }
-        : best,
-    null)
-
-    return peak?.value > 0 ? peak : null
-  }
-
   const yearsInRange = normalizedYear === 'all'
     ? availableYears
     : [normalizedYear]
 
-  let dateStart
-  let dateEnd
-
-  if (normalizedYear === 'all') {
-    dateStart = yearsInRange.length
+  const dateStart = normalizedYear === 'all'
+    ? yearsInRange.length
       ? `1 Jan ${Math.min(...yearsInRange)}`
       : 'No dates found'
+    : `1 Jan ${normalizedYear}`
 
-    dateEnd = yearsInRange.length
+  const dateEnd = normalizedYear === 'all'
+    ? yearsInRange.length
       ? `31 Dec ${Math.max(...yearsInRange)}`
       : 'No dates found'
-  } else {
-    dateStart = `1 Jan ${normalizedYear}`
-    dateEnd = `31 Dec ${normalizedYear}`
-  }
-
-  const uniqueChatFolders = new Set(
-    inboxFiles.map(item => {
-      const match = item.path.match(
-        /your_instagram_activity\/messages\/inbox\/(.+?)\/message_\d+\.json$/
-      )
-
-      return match?.[1] || item.path
-    })
-  )
-
-  const detected = []
-
-  if (likeFiles.length) detected.push('likes')
-  if (storyLikeFiles.length) detected.push('story likes')
-  if (commentFiles.length) detected.push('comments')
-  if (commentLikeFiles.length) detected.push('comment likes')
-  if (savedFiles.length) detected.push('saved posts')
-  if (pollFiles.length) detected.push('poll responses')
-  if (ownStoryFiles.length) detected.push('your stories')
-  if (repostFiles.length) detected.push('reposts')
-  if (storyViewFiles.length) detected.push('story views')
-  if (inboxFiles.length) detected.push('inbox activity')
-  if (followerFiles.length || followingFiles.length) detected.push('connections')
+    : `31 Dec ${normalizedYear}`
 
   return {
     selectedYear: normalizedYear,
@@ -536,16 +656,16 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
     stats,
     monthlyActivity,
     peaks: {
-      likes: findPeak('likes'),
-      storyLikes: findPeak('storyLikes'),
-      comments: findPeak('comments'),
-      commentLikes: findPeak('commentLikes'),
-      savedPosts: findPeak('savedPosts'),
-      polls: findPeak('polls'),
-      ownStories: findPeak('ownStories'),
-      reposts: findPeak('reposts'),
-      storyViews: findPeak('storyViews'),
-      inboxMessages: findPeak('inboxMessages'),
+      likes: findPeak(monthlyActivity, 'likes'),
+      storyLikes: findPeak(monthlyActivity, 'storyLikes'),
+      comments: findPeak(monthlyActivity, 'comments'),
+      commentLikes: findPeak(monthlyActivity, 'commentLikes'),
+      savedPosts: findPeak(monthlyActivity, 'savedPosts'),
+      polls: findPeak(monthlyActivity, 'polls'),
+      ownStories: findPeak(monthlyActivity, 'ownStories'),
+      reposts: findPeak(monthlyActivity, 'reposts'),
+      storyViews: findPeak(monthlyActivity, 'storyViews'),
+      inboxMessages: findPeak(monthlyActivity, 'inboxMessages'),
     },
     activity: {
       activeDays,
@@ -565,12 +685,23 @@ export async function analyzeInstagramExport(file, selectedYear = 2026) {
     },
     messages: {
       total: stats.inboxMessages,
-      chatCount: uniqueChatFolders.size,
-      filesFound: inboxFiles.length,
+      chatCount: parsed.chatCount,
+      filesFound: parsed.inboxFilesFound,
     },
-    detected,
-    filesProcessed,
-    filesSkipped,
-    inboxFilesProcessed: inboxFiles.length,
+    chats: {
+      top: topChats,
+      bestie,
+      topGroup: groupChats[0] || null,
+      totalConversations: allChats.length,
+      activeConversationDays: new Set(filteredChatEvents.map(event => getDateKey(event.timestamp))).size,
+      directChatCount: directChats.length,
+      groupChatCount: groupChats.length,
+      messagesAnalysed: filteredChatEvents.length,
+    },
+    detected: parsed.detected,
+    filesProcessed: parsed.filesProcessed,
+    filesSkipped: parsed.filesSkipped,
+    skippedFiles: parsed.skippedFiles,
+    inboxFilesProcessed: parsed.inboxFilesFound,
   }
 }

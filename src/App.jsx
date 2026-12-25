@@ -1,10 +1,10 @@
-﻿import { useRef, useState, lazy, Suspense } from 'react'
+import { useRef, useState, lazy, Suspense } from 'react'
 import {
   ArrowRight, ArrowUpRight, UploadCloud, FileArchive, ShieldCheck,
   Sparkles, Heart, Users, MessageCircle, Zap, X, CheckCircle2,
   LockKeyhole, LoaderCircle, FileSearch, Eye, MessageSquare,
   Camera, TrendingUp, Download, Bookmark, CalendarDays,
-  Clock3, Flame, Send, RefreshCw,
+  Clock3, Flame, RefreshCw,
 } from 'lucide-react'
 import { analyzeInstagramExport } from './analytics/analyzeInstagramExport'
 const StoryViewer = lazy(() => import('./wrapped/StoryViewer'))
@@ -32,7 +32,7 @@ function buildPersonality(result) {
   if (stats.savedPosts >= 25 && stats.savedPosts >= stats.likes / 3) {
     return {
       name: 'The Collector',
-      emoji: '🗂️',
+      emoji: '📚',
       description: 'You save the good stuff. Your feed is basically a personal library.',
       color: 'purple',
     }
@@ -50,7 +50,7 @@ function buildPersonality(result) {
   if (stats.ownStories >= 20 && stats.ownStories >= (stats.reposts + 1) * 3) {
     return {
       name: 'The Storyteller',
-      emoji: '🎞️',
+      emoji: '📸',
       description: 'You turn everyday moments into stories worth sharing.',
       color: 'pink',
     }
@@ -59,7 +59,7 @@ function buildPersonality(result) {
   if (stats.reposts >= 10) {
     return {
       name: 'The Reel Dealer',
-      emoji: '📲',
+      emoji: '🔁',
       description: 'You find the good stuff and make sure your people see it.',
       color: 'blue',
     }
@@ -88,7 +88,7 @@ function buildPersonality(result) {
   if (activity.busiestWeekday?.day === 'Saturday' || activity.busiestWeekday?.day === 'Sunday') {
     return {
       name: 'The Weekend Scroller',
-      emoji: '🧃',
+      emoji: '🎉',
       description: 'Weekends are your time to catch up, explore and double tap.',
       color: 'pink',
     }
@@ -129,7 +129,7 @@ function buildWrappedStories(result) {
       value: personality.emoji,
       description: personality.description,
       background: 'linear-gradient(145deg,#21134b,#7137b9,#d34eaa)',
-      symbol: '✦',
+      symbol: '✳',
     },
     {
       eyebrow: 'DOUBLE TAP SEASON',
@@ -137,7 +137,7 @@ function buildWrappedStories(result) {
       value: formatNumber(stats.likes),
       description: `${formatNumber(stats.storyLikes)} story likes joined the appreciation.`,
       background: 'linear-gradient(145deg,#351044,#b83280,#f472b6)',
-      symbol: '♥',
+      symbol: '✳',
     },
     {
       eyebrow: 'THE SAVE BUTTON',
@@ -145,7 +145,7 @@ function buildWrappedStories(result) {
       value: formatNumber(stats.savedPosts),
       description: 'Posts you saved to come back to. Some things are too good to lose.',
       background: 'linear-gradient(145deg,#172554,#4f46a5,#a78bfa)',
-      symbol: '✧',
+      symbol: '✳',
     },
     {
       eyebrow: 'YOUR WORDS',
@@ -153,7 +153,7 @@ function buildWrappedStories(result) {
       value: formatNumber(stats.comments),
       description: `${formatNumber(stats.commentLikes)} comments you liked. You were part of the conversation.`,
       background: 'linear-gradient(145deg,#431407,#c2410c,#fb923c)',
-      symbol: '✎',
+      symbol: '✳',
     },
     {
       eyebrow: 'YOUR CREATOR ERA',
@@ -161,7 +161,7 @@ function buildWrappedStories(result) {
       value: formatNumber(stats.ownStories),
       description: `${formatNumber(stats.reposts)} reposts. Your year had moments worth putting out there.`,
       background: 'linear-gradient(145deg,#064e3b,#0f9b72,#6ee7b7)',
-      symbol: '◈',
+      symbol: '✳',
     },
   ]
 
@@ -172,7 +172,7 @@ function buildWrappedStories(result) {
       value: formatNumber(activity.activeDays),
       description: `Active days in your selected period. That's an average of ${formatNumber(activity.averagePerActiveDay)} activities per active day.`,
       background: 'linear-gradient(145deg,#172554,#087e8b,#56cfe1)',
-      symbol: '✦',
+      symbol: '✳',
     })
   }
 
@@ -183,7 +183,7 @@ function buildWrappedStories(result) {
       value: formatNumber(activity.busiestMonth.value),
       description: 'Your most active month. You were really online.',
       background: 'linear-gradient(145deg,#312e81,#7c3aed,#c084fc)',
-      symbol: '✷',
+      symbol: '✳',
     })
   }
 
@@ -194,7 +194,80 @@ function buildWrappedStories(result) {
       value: `${activity.longestStreak.days} days`,
       description: `Your longest activity streak ran from ${activity.longestStreak.start} to ${activity.longestStreak.end}.`,
       background: 'linear-gradient(145deg,#3b1d32,#a83279,#f59eaa)',
-      symbol: '🔥',
+      symbol: '✦',
+    })
+  }
+
+  if (result.chats?.top?.[0]) {
+    const topChat = result.chats.top[0]
+    stories.push({
+      eyebrow: 'YOUR MOST ACTIVE CHAT',
+      title: topChat.title,
+      fallbackTitle: 'Your #1 conversation',
+      privateName: true,
+      value: formatNumber(topChat.messages),
+      description: `${formatNumber(topChat.activeDays)} active days${topChat.busiestMonth ? ` · peak month ${topChat.busiestMonth.month}` : ''}. Your private message text stays private.`,
+      background: 'linear-gradient(145deg,#10233f,#176b87,#46c5bd)',
+      symbol: '✉',
+    })
+  }
+
+  if (result.chats?.topGroup) {
+    stories.push({
+      eyebrow: 'YOUR GROUP CHAT ERA',
+      title: result.chats.topGroup.title,
+      fallbackTitle: 'Your top group chat',
+      privateName: true,
+      value: formatNumber(result.chats.topGroup.messages),
+      description: `Your most active group conversation across ${formatNumber(result.chats.topGroup.activeDays)} days.`,
+      background: 'linear-gradient(145deg,#172554,#2563a6,#38bdf8)',
+      symbol: '✦',
+    })
+  }
+
+  if (result.chats?.totalConversations) {
+    stories.push({
+      eyebrow: 'YOUR PEOPLE',
+      title: `${formatNumber(result.chats.totalConversations)} conversations`,
+      value: formatNumber(result.chats.messagesAnalysed),
+      description: `${formatNumber(result.chats.directChatCount)} one-to-one chats and ${formatNumber(result.chats.groupChatCount)} group chats in your export.`,
+      background: 'linear-gradient(145deg,#312e81,#7c3aed,#c084fc)',
+      symbol: '♧',
+    })
+  }
+
+  if (activity.busiestHour) {
+    stories.push({
+      eyebrow: 'YOUR PEAK HOUR',
+      title: activity.busiestHour.label,
+      value: formatNumber(activity.busiestHour.value),
+      description: 'Your most active hour, based on the activity timestamps in your export.',
+      background: 'linear-gradient(145deg,#3b1d32,#a83279,#f59eaa)',
+      symbol: '◷',
+    })
+  }
+
+  if (activity.busiestWeekday) {
+    stories.push({
+      eyebrow: 'YOUR DAY OF THE WEEK',
+      title: activity.busiestWeekday.day,
+      value: formatNumber(activity.busiestWeekday.value),
+      description: 'The weekday when your recorded Instagram activity peaked.',
+      background: 'linear-gradient(145deg,#064e3b,#0f9b72,#6ee7b7)',
+      symbol: '✳',
+    })
+  }
+
+  if (result.chats?.bestie) {
+    stories.push({
+      eyebrow: 'YOUR CHAT BESTIE',
+      title: result.chats.bestie.name,
+      fallbackTitle: 'Your #1 chat',
+      privateName: true,
+      value: formatNumber(result.chats.bestie.messages),
+      description: 'Your most active one-to-one conversation this year, ranked by message count.',
+      background: 'linear-gradient(145deg,#45113b,#b83280,#ff8cae)',
+      symbol: '♡',
     })
   }
 
@@ -221,12 +294,13 @@ function App() {
   const [result, setResult] = useState(null)
   const [showStories, setShowStories] = useState(false)
   const [activeMetric, setActiveMetric] = useState('totalActivities')
-  const [selectedYear, setSelectedYear] = useState(2026)
+  const [selectedYear, setSelectedYear] = useState('all')
 
   function chooseFile(selectedFile) {
     setError('')
     setResult(null)
     setShowStories(false)
+    setSelectedYear('all')
 
     if (!selectedFile) return
 
@@ -235,10 +309,6 @@ function App() {
       return
     }
 
-    if (selectedFile.size > 1024 * 1024 * 1024) {
-      setError('File is too large. Please select a ZIP under 1 GB.')
-      return
-    }
 
     setFile(selectedFile)
   }
@@ -310,7 +380,7 @@ function App() {
             <span><CheckCircle2 size={16} /> Private ZIP processing</span>
           </div>
           <a className="primary-button" href="#upload">Create my Wrapped <ArrowRight size={18} /></a>
-          <div className="social-proof"><span className="proof-sparkle">✳</span> A little nostalgia. A lot of you.</div>
+          <div className="social-proof"><span className="proof-sparkle">?</span> A little nostalgia. A lot of you.</div>
         </div>
 
         <div className="hero-art">
@@ -321,12 +391,12 @@ function App() {
             <div className="wrapped-card-top"><span>YOUR YEAR IN REVIEW</span><Sparkles size={17} /></div>
             <div className="wrapped-number">20<span>26</span></div>
             <div className="wrapped-title">A YEAR<br />OF YOU.</div>
-            <div className="wrapped-bottom"><span>THE RECAP</span><span className="wrapped-dots">● ● ●</span></div>
+            <div className="wrapped-bottom"><span>THE RECAP</span><span className="wrapped-dots">? ? ?</span></div>
           </div>
           <div className="floating-card card-bottom"><Users size={18} /><span>Your people. Your world.</span></div>
-          <div className="mini-star star-one">✦</div>
-          <div className="mini-star star-two">✧</div>
-          <div className="mini-star star-three">✳</div>
+          <div className="mini-star star-one">?</div>
+          <div className="mini-star star-two">?</div>
+          <div className="mini-star star-three">?</div>
         </div>
       </section>
 
@@ -359,7 +429,7 @@ function App() {
               <button className="browse-button" onClick={() => inputRef.current?.click()}>
                 Browse files <ArrowRight size={16} />
               </button>
-              <span className="file-hint">ZIP files only · Maximum 1 GB</span>
+              <span className="file-hint">ZIP files only · Processed on this device</span>
             </>
           ) : (
             <>
@@ -415,7 +485,7 @@ function App() {
                 <strong>{formatNumber(result.stats.totalActivities)}</strong>
                 <span className="total-caption">moments and interactions in this period</span>
               </div>
-              <div className="total-orbit"><span>✳</span><i></i><b></b></div>
+              <div className="total-orbit"><span>?</span><i></i><b></b></div>
               <div className="total-average">
                 <span>ACTIVE DAYS</span>
                 <strong>{formatNumber(result.activity.activeDays)}</strong>
@@ -551,9 +621,51 @@ function App() {
               <div className="dm-summary-icon"><MessageCircle size={24} /></div>
               <div>
                 <div className="insight-kicker">YOUR INBOX</div>
-                <h3>{formatNumber(result.messages.total)} messages across {formatNumber(result.messages.chatCount)} chats</h3>
+                <h3>{formatNumber(result.messages.total)} messages across {formatNumber(result.chats?.totalConversations ?? result.messages.chatCount)} chats</h3>
                 <p>Message totals are based on timestamps only. Private message text is never displayed.</p>
               </div>
+            </div>
+
+            <div className="conversation-panel">
+              <div className="conversation-heading">
+                <div>
+                  <div className="insight-kicker"><MessageCircle size={14} /> YOUR PEOPLE, BY THE NUMBERS</div>
+                  <h3>Your top conversations</h3>
+                  <p>Ranked by message count in the selected period.</p>
+                </div>
+                {result.chats?.bestie && (
+                  <div className="bestie-chip">
+                    <span>CHAT BESTIE</span>
+                    <strong>{result.chats.bestie.name}</strong>
+                    <small>{formatNumber(result.chats.bestie.messages)} messages</small>
+                  </div>
+                )}
+              </div>
+              {result.chats?.top?.length ? (
+                <div className="top-chat-list">
+                  {result.chats.top.slice(0, 10).map((chat, index) => (
+                    <div className="top-chat-row" key={chat.key}>
+                      <span className="chat-rank">{String(index + 1).padStart(2, '0')}</span>
+                      <div className="chat-avatar">{(chat.title || '?').slice(0, 1).toUpperCase()}</div>
+                      <div className="chat-details">
+                        <strong>{chat.title}</strong>
+                        <span>{chat.isDirect ? '1:1 conversation' : `${chat.participants.length || 'Group'} participants`} · {formatNumber(chat.activeDays)} active days</span>
+                      </div>
+                      <strong className="chat-count">{formatNumber(chat.messages)}</strong>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="chat-empty">No conversation details were found in this export.</p>
+              )}
+              {result.chats?.topGroup && (
+                <div className="top-group-highlight">
+                  <span>TOP GROUP CHAT</span>
+                  <strong>{result.chats.topGroup.title}</strong>
+                  <small>{formatNumber(result.chats.topGroup.messages)} messages · {formatNumber(result.chats.topGroup.activeDays)} active days</small>
+                </div>
+              )}
+              <p className="chat-privacy">Only conversation titles, timestamps and message counts are used. Message content is never displayed or uploaded.</p>
             </div>
 
             {result.filesSkipped > 0 && (
@@ -602,3 +714,4 @@ function App() {
 }
 
 export default App
+
